@@ -1,0 +1,2 @@
+"""Blackjack Basic Strategy Trainer."""
+

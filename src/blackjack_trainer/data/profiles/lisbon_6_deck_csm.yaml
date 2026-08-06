@@ -1,0 +1,223 @@
+profile:
+  id: lisbon-6-deck-csm
+  name: Lisbon 6-Deck CSM
+  version: 0.1.0
+  region: Portugal
+  reference_environment: Casino Lisboa-style Blackjack
+
+ruleset:
+  version: 0.1.0
+  sources:
+    srij_portaria_217_2007:
+      title: Portuguese regulated Blackjack/21 execution rules — Portaria 217/2007
+      url: https://www.srij.turismodeportugal.pt/sites/default/files/2022-06/Portaria_n_217_2007_regras_jogos_casinos.pdf
+    casino_lisboa_blackjack:
+      title: Casino Lisboa — Blackjack
+      url: https://casino-lisboa.pt/pt/jogo/blackjack
+
+  rules:
+    shoe.allowed_deck_counts:
+      value: [4, 6]
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007]
+    shoe.decks:
+      value: 6
+      confidence: FIELD_OBSERVED
+      v1_required: true
+      note: The target table was observed using six decks.
+    shoe.uses_csm:
+      value: true
+      confidence: FIELD_OBSERVED
+      v1_required: true
+      note: The target table was observed returning completed-round cards to an automatic shuffler.
+    shoe.burn_before_initial_deal:
+      value: true
+      confidence: FIELD_OBSERVED
+      v1_required: true
+      note: The dealer was observed removing one unseen card before each initial deal.
+    shoe.shuffle_model:
+      value: round_reset_csm_approximation
+      confidence: PRODUCT_DEFAULT
+      v1_required: true
+      note: V1 approximates the observation without claiming exact CSM mechanics.
+    dealer.initial_upcard_count:
+      value: 1
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007]
+    dealer.initial_hole_card_count:
+      value: 1
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007]
+    dealer.reveals_hole_after_player_decisions:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [casino_lisboa_blackjack]
+    dealer.peeks_before_player_decisions:
+      value: false
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [casino_lisboa_blackjack]
+    dealer.stands_on:
+      value: 17
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    dealer.hits_soft_17:
+      value: false
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    blackjack.payout:
+      value: "3:2"
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [casino_lisboa_blackjack]
+    blackjack.split_21_is_blackjack:
+      value: false
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    blackjack.beats_non_blackjack_21:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007]
+    double.allowed_two_card_totals:
+      value: [9, 10, 11]
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    double.cards_after:
+      value: 1
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007]
+    double.automatic_stand:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007]
+    double.after_split:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007]
+    split.enabled:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    split.pair_same_value:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    split.resplit:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007]
+    split.aces_one_card:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    split.max_hands:
+      value: 4
+      confidence: PRODUCT_DEFAULT
+      v1_required: true
+      note: Published rules give no numeric maximum; V1 uses four hands as a configurable bound.
+    split.resplit_aces:
+      value: true
+      confidence: PRODUCT_DEFAULT
+      v1_required: true
+      note: General regulation does not exclude Aces, but Casino Lisboa procedure is unpublished.
+    surrender.enabled:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    surrender.allowed_vs_dealer_ace:
+      value: false
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    surrender.loss_fraction:
+      value: "1/2"
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    insurance.enabled:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    insurance.max_original_stake_fraction:
+      value: "1/2"
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    insurance.payout:
+      value: "2:1"
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    even_money.enabled:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: true
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    special_rewards.suited_678_exists:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: false
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    special_rewards.triple_7_exists:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: false
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    special_rewards.required_total:
+      value: 21
+      confidence: OFFICIAL_VERIFIED
+      v1_required: false
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    special_rewards.award_multiplier:
+      value: 3
+      confidence: OFFICIAL_VERIFIED
+      v1_required: false
+      source_refs: [srij_portaria_217_2007, casino_lisboa_blackjack]
+    special_rewards.additive_to_main_settlement:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: false
+      source_refs: [casino_lisboa_blackjack]
+    settlement.equal_totals_push:
+      value: true
+      confidence: OFFICIAL_VERIFIED
+      v1_required: false
+      source_refs: [srij_portaria_217_2007]
+    trainer.strategy_scope:
+      value: total_dependent_standard
+      confidence: PRODUCT_DEFAULT
+      v1_required: true
+      note: V1 excludes composition-dependent and special-reward EV effects.
+    special_rewards.affect_v1_strategy:
+      value: false
+      confidence: PRODUCT_DEFAULT
+      v1_required: true
+      note: Special rewards are metadata only in Standard Basic Strategy Mode.
+    profile.rules_editable:
+      value: false
+      confidence: PRODUCT_DEFAULT
+      v1_required: true
+      note: V1 ships one locked Training Profile to prevent strategy mismatch.
+    special_rewards.applies_after_split:
+      value: null
+      confidence: UNRESOLVED
+      v1_required: false
+      note: Official sources do not state whether a qualifying split hand receives the award.
