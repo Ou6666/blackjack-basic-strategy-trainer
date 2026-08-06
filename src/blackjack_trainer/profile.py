@@ -66,6 +66,13 @@ class TrainingProfile:
     sources: Mapping[str, RuleSource]
     rules: Mapping[str, Rule]
 
+    @property
+    def shoe_deck_count(self) -> int:
+        value = self.rules["shoe.decks"].value
+        if type(value) is not int:
+            raise ProfileValidationError("validated shoe.decks rule is not an integer")
+        return value
+
     def inspection_summary(self) -> dict[str, object]:
         counts = Counter(rule.confidence.value for rule in self.rules.values())
         confidence_counts = {

@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 from random import Random
-from typing import cast
 
 from blackjack_trainer.decision import Card, Hand
 from blackjack_trainer.profile import TrainingProfile, load_training_profile
@@ -27,8 +26,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if arguments.command == "round" and arguments.round_command == "demo":
         profile = load_training_profile()
-        deck_count = cast(int, profile.rules["shoe.decks"].value)
-        print(format_round_demo(deck_count=deck_count, seed=arguments.seed))
+        print(format_round_demo(deck_count=profile.shoe_deck_count, seed=arguments.seed))
         return 0
     parser.error("unknown command")
 
