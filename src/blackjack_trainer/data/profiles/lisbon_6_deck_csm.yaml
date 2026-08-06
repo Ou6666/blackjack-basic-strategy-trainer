@@ -4,6 +4,10 @@ profile:
   version: 0.1.0
   region: Portugal
   reference_environment: Casino Lisboa-style Blackjack
+  strategy_dataset:
+    id: lisbon-6-deck-csm-standard
+    version: 0.0.0
+    status: PENDING_REVIEW
 
 ruleset:
   version: 0.1.0

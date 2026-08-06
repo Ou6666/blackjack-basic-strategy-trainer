@@ -26,6 +26,9 @@ def format_training_profile(profile: TrainingProfile) -> str:
         f"Profile id: {profile.identifier}",
         f"Profile version: {profile.profile_version}",
         f"Ruleset version: {profile.ruleset_version}",
+        f"Strategy Dataset: {profile.strategy_dataset.identifier}",
+        f"Strategy Dataset version: {profile.strategy_dataset.version}",
+        f"Strategy Dataset status: {profile.strategy_dataset.status.value}",
         f"Region: {profile.region}",
         f"Reference environment: {profile.reference_environment}",
         "",
@@ -51,7 +54,6 @@ def _format_value(value: object) -> str:
         return "unresolved"
     if isinstance(value, bool):
         return str(value).lower()
-    if isinstance(value, list):
+    if isinstance(value, (list, tuple)):
         return f"[{', '.join(str(item) for item in value)}]"
     return str(value)
-
