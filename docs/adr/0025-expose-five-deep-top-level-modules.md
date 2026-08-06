@@ -1,0 +1,3 @@
+# Expose Five Deep Top-Level Modules
+
+The application will expose deep Training, Decision, Question, Learning, and Storage modules rather than making every architectural layer a caller-facing interface. UI and CLI primarily use the Training interface; Decision hides evaluation, legality, normalization, lookup, and explanation; Question hides sampling and physical-card materialization; Learning hides statistics, mastery, and version invalidation; Storage has real SQLite and in-memory adapters, while clocks and random sources are injected for deterministic tests and shallow pass-through layers are avoided.
