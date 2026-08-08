@@ -26,7 +26,7 @@ dev = [
 blackjack-trainer = "blackjack_trainer.cli:main"
 
 [tool.setuptools.package-data]
-blackjack_trainer = ["data/**/*.yaml", "py.typed"]
+blackjack_trainer = ["data/**/*.csv", "data/**/*.yaml", "py.typed"]
 
 [tool.pytest.ini_options]
 addopts = "-ra"
