@@ -1,0 +1,26 @@
+"""Decision-domain primitives for cards, shoes, hands, and rules."""
+
+from blackjack_trainer.decision.actions import Action, LegalActions
+from blackjack_trainer.decision.cards import Card, Rank, Suit
+from blackjack_trainer.decision.hand import (
+    Hand,
+    HandCompletion,
+    HandEvaluation,
+    HandEvaluator,
+)
+from blackjack_trainer.decision.rules import GameRules
+from blackjack_trainer.decision.shoe import Shoe
+
+__all__ = [
+    "Card",
+    "Action",
+    "GameRules",
+    "Hand",
+    "HandCompletion",
+    "HandEvaluation",
+    "HandEvaluator",
+    "LegalActions",
+    "Rank",
+    "Shoe",
+    "Suit",
+]
