@@ -17,9 +17,12 @@ from blackjack_trainer.decision.state import (
 )
 from blackjack_trainer.decision.strategy_data import (
     StrategyActionCode,
+    StrategyCell,
+    StrategyDataset,
     StrategyDatasetError,
     StrategyDatasetManifest,
     StrategyMatrixManifest,
+    load_strategy_dataset,
     load_strategy_dataset_manifest,
 )
 
@@ -40,9 +43,12 @@ __all__ = [
     "RoundShoe",
     "Shoe",
     "StrategyActionCode",
+    "StrategyCell",
+    "StrategyDataset",
     "StrategyDatasetError",
     "StrategyDatasetManifest",
     "StrategyMatrixManifest",
     "Suit",
+    "load_strategy_dataset",
     "load_strategy_dataset_manifest",
 ]

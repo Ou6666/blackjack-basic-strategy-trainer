@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import csv
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib.resources import files
 from importlib.resources.abc import Traversable
 from pathlib import Path, PurePosixPath
@@ -12,6 +12,11 @@ from typing import Any, cast
 import yaml
 
 from blackjack_trainer.decision.actions import Action
+from blackjack_trainer.decision.state import (
+    DealerUpcard,
+    HandCategory,
+    NormalizedDecisionState,
+)
 from blackjack_trainer.profile import TrainingProfile
 
 
@@ -62,6 +67,7 @@ class StrategyDatasetManifest:
     source_record: str
     action_codes: Mapping[str, StrategyActionCode]
     matrices: Mapping[str, StrategyMatrixManifest]
+    _base_path: Path | Traversable = field(repr=False, compare=False)
 
     def assert_compatible_with(self, profile: TrainingProfile) -> None:
         if self.identifier != profile.strategy_dataset.identifier:
@@ -113,7 +119,30 @@ def load_strategy_dataset_manifest(path: Path | None = None) -> StrategyDatasetM
         source_record=_text(dataset, "source_record", "strategy_dataset"),
         action_codes=MappingProxyType(action_codes),
         matrices=MappingProxyType(matrices),
+        _base_path=base_path,
     )
+
+
+@dataclass(frozen=True)
+class StrategyCell:
+    state: NormalizedDecisionState
+    action_code: StrategyActionCode
+
+
+@dataclass(frozen=True)
+class StrategyDataset:
+    manifest: StrategyDatasetManifest
+    cells: tuple[StrategyCell, ...]
+
+
+def load_strategy_dataset(path: Path | None = None) -> StrategyDataset:
+    manifest = load_strategy_dataset_manifest(path)
+    cells: list[StrategyCell] = []
+    for matrix_name, matrix in manifest.matrices.items():
+        if matrix_name not in _MAIN_MATRIX_CATEGORIES:
+            continue
+        cells.extend(_load_main_matrix_cells(manifest, matrix_name, matrix))
+    return StrategyDataset(manifest=manifest, cells=tuple(cells))
 
 
 def _parse_action_codes(raw: object) -> dict[str, StrategyActionCode]:
@@ -173,6 +202,89 @@ def _read_csv_header(base_path: Path | Traversable, relative_path: str) -> tuple
     except StopIteration as error:
         raise StrategyDatasetError(f"matrix CSV file {relative_path} is empty") from error
     return tuple(header)
+
+
+def _load_main_matrix_cells(
+    manifest: StrategyDatasetManifest,
+    matrix_name: str,
+    matrix: StrategyMatrixManifest,
+) -> tuple[StrategyCell, ...]:
+    hand_category = _MAIN_MATRIX_CATEGORIES[matrix_name]
+    cells = []
+    for row in _read_csv_rows(manifest._base_path, matrix.path):
+        player_value = _parse_player_value(row.get("player_value"), matrix_name)
+        for column in matrix.required_columns[1:]:
+            code = row.get(column, "").strip()
+            if not code:
+                continue
+            action_code = StrategyActionCode.parse(code)
+            if action_code.code not in manifest.action_codes:
+                raise StrategyDatasetError(
+                    f"strategy action code {action_code.code!r} is not declared in manifest"
+                )
+            cells.append(
+                StrategyCell(
+                    state=NormalizedDecisionState(
+                        hand_category=hand_category,
+                        player_value=player_value,
+                        dealer_upcard=_dealer_upcard_from_column(column),
+                    ),
+                    action_code=action_code,
+                )
+            )
+    return tuple(cells)
+
+
+def _read_csv_rows(
+    base_path: Path | Traversable,
+    relative_path: str,
+) -> tuple[dict[str, str], ...]:
+    path_parts = relative_path.split("/")
+    if isinstance(base_path, Path):
+        local_matrix_path = base_path.joinpath(*path_parts)
+        with local_matrix_path.open("r", encoding="utf-8", newline="") as stream:
+            return tuple(csv.DictReader(stream))
+    resource_matrix_path = base_path.joinpath(*path_parts)
+    with resource_matrix_path.open("r", encoding="utf-8") as stream:
+        return tuple(csv.DictReader(stream))
+
+
+def _parse_player_value(raw: str | None, matrix_name: str) -> int:
+    if raw is None or not raw.strip():
+        raise StrategyDatasetError(f"matrix {matrix_name} row is missing player_value")
+    try:
+        return int(raw)
+    except ValueError as error:
+        raise StrategyDatasetError(
+            f"matrix {matrix_name} player_value {raw!r} must be an integer"
+        ) from error
+
+
+def _dealer_upcard_from_column(column: str) -> DealerUpcard:
+    try:
+        return _DEALER_UPCARD_COLUMNS[column]
+    except KeyError as error:
+        raise StrategyDatasetError(f"unknown dealer upcard column {column!r}") from error
+
+
+_MAIN_MATRIX_CATEGORIES = {
+    "hard": HandCategory.HARD,
+    "soft": HandCategory.SOFT,
+    "pair": HandCategory.PAIR,
+}
+
+_DEALER_UPCARD_COLUMNS = {
+    "2": DealerUpcard.TWO,
+    "3": DealerUpcard.THREE,
+    "4": DealerUpcard.FOUR,
+    "5": DealerUpcard.FIVE,
+    "6": DealerUpcard.SIX,
+    "7": DealerUpcard.SEVEN,
+    "8": DealerUpcard.EIGHT,
+    "9": DealerUpcard.NINE,
+    "10": DealerUpcard.TEN,
+    "A": DealerUpcard.ACE,
+}
 
 
 def _mapping(raw: object, label: str) -> dict[str, Any]:
