@@ -22,7 +22,8 @@ V1 exposes five deep top-level modules:
    - Depends on `decision`.
    - Must hide Balanced, Realistic, Focused, Weakness, Exam, and Mastery sampling
      details behind a small interface.
-   - Not started.
+   - Current status: Phase 1 Decision Variant expansion and Balanced Sampling
+     round-robin primitives exist. Physical-card materialization is not started.
 
 3. `learning`
    - Owns immutable Attempts, derived statistics, streaks, weakness weights,
@@ -70,11 +71,11 @@ Decision module gaps:
 
 Question module gaps:
 
-- Balanced sampler across eligible Decision Variants.
+- Physical-card materialization for every Decision Variant.
 - Realistic sampler backed by `RoundShoe`.
 - Focus filters for Hard, Soft, Pair, Double, Surrender, and Side Decisions.
-- Deterministic seed support.
-- Physical-card materialization for every Decision Variant.
+- Question presentation objects that keep normalized state, legal-action context,
+  and physical cards together.
 
 Learning module gaps:
 
