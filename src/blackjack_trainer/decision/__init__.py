@@ -15,6 +15,10 @@ from blackjack_trainer.decision.state import (
     HandCategory,
     NormalizedDecisionState,
 )
+from blackjack_trainer.decision.strategy_data import (
+    StrategyActionCode,
+    StrategyDatasetError,
+)
 
 __all__ = [
     "Card",
@@ -32,5 +36,7 @@ __all__ = [
     "Rank",
     "RoundShoe",
     "Shoe",
+    "StrategyActionCode",
+    "StrategyDatasetError",
     "Suit",
 ]
