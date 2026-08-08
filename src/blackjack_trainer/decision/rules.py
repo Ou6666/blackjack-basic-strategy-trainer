@@ -6,6 +6,11 @@ from typing import cast
 from blackjack_trainer.decision.actions import Action, LegalActions
 from blackjack_trainer.decision.cards import Card, Rank
 from blackjack_trainer.decision.hand import HandCompletion, HandEvaluation
+from blackjack_trainer.decision.state import (
+    DealerUpcard,
+    HandCategory,
+    NormalizedDecisionState,
+)
 from blackjack_trainer.profile import TrainingProfile
 
 
@@ -124,6 +129,28 @@ class GameRules:
         ):
             actions.add(Action.SURRENDER)
         return LegalActions(main=frozenset(actions))
+
+    def normalize_main_decision(
+        self,
+        hand: HandEvaluation,
+        *,
+        dealer_upcard: Card,
+    ) -> NormalizedDecisionState:
+        if self.is_terminal(hand):
+            raise ValueError("terminal hand has no main action decision")
+        if hand.is_pair:
+            if hand.pair_value is None:
+                raise ValueError("pair hand is missing pair value")
+            return NormalizedDecisionState(
+                hand_category=HandCategory.PAIR,
+                player_value=hand.pair_value,
+                dealer_upcard=DealerUpcard.from_rank(dealer_upcard.rank),
+            )
+        return NormalizedDecisionState(
+            hand_category=HandCategory.SOFT if hand.is_soft else HandCategory.HARD,
+            player_value=hand.total,
+            dealer_upcard=DealerUpcard.from_rank(dealer_upcard.rank),
+        )
 
 
 def _expect_int(profile: TrainingProfile, key: str) -> int:

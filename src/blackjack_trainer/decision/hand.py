@@ -60,6 +60,7 @@ class HandEvaluation:
     is_bust: bool
     is_blackjack: bool
     is_pair: bool
+    pair_value: int | None
     card_count: int
     split_origin: Rank | None
     completion: HandCompletion | None
@@ -81,6 +82,7 @@ class HandEvaluator:
             hand.card_count == 2
             and hand.cards[0].rank.split_value == hand.cards[1].rank.split_value
         )
+        pair_value = hand.cards[0].rank.split_value if is_pair else None
 
         return HandEvaluation(
             total=total,
@@ -88,6 +90,7 @@ class HandEvaluator:
             is_bust=total > 21,
             is_blackjack=is_blackjack,
             is_pair=is_pair,
+            pair_value=pair_value,
             card_count=hand.card_count,
             split_origin=hand.split_origin,
             completion=hand.completion,

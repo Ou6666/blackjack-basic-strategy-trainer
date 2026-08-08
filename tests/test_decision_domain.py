@@ -3,11 +3,14 @@ from collections import Counter
 from blackjack_trainer.decision import (
     Action,
     Card,
+    DealerUpcard,
     GameRules,
     Hand,
+    HandCategory,
     HandCompletion,
     HandEvaluator,
     LegalActions,
+    NormalizedDecisionState,
     Rank,
     RoundShoe,
     Shoe,
@@ -183,6 +186,7 @@ def test_hand_evaluator_recognizes_same_value_pairs() -> None:
 
     assert eights.is_pair
     assert ten_values.is_pair
+    assert ten_values.pair_value == 10
 
 
 def test_game_rules_allow_splitting_same_value_pairs_within_hand_limit() -> None:
@@ -392,6 +396,77 @@ def test_legal_actions_are_empty_for_terminal_hands() -> None:
         ).main
         == frozenset()
     )
+
+
+def test_normalized_main_decision_collapses_ten_value_dealer_upcards() -> None:
+    rules = GameRules.from_training_profile(load_training_profile())
+    hand = HandEvaluator().evaluate(
+        Hand((_card(Rank.TEN, Suit.SPADES), _card(Rank.SIX, Suit.HEARTS)))
+    )
+
+    state = rules.normalize_main_decision(
+        hand,
+        dealer_upcard=_card(Rank.QUEEN, Suit.CLUBS),
+    )
+
+    assert state == NormalizedDecisionState(
+        hand_category=HandCategory.HARD,
+        player_value=16,
+        dealer_upcard=DealerUpcard.TEN,
+    )
+
+
+def test_normalized_main_decision_preserves_soft_totals_and_dealer_ace() -> None:
+    rules = GameRules.from_training_profile(load_training_profile())
+    hand = HandEvaluator().evaluate(
+        Hand((_card(Rank.ACE, Suit.SPADES), _card(Rank.SIX, Suit.HEARTS)))
+    )
+
+    state = rules.normalize_main_decision(
+        hand,
+        dealer_upcard=_card(Rank.ACE, Suit.CLUBS),
+    )
+
+    assert state == NormalizedDecisionState(
+        hand_category=HandCategory.SOFT,
+        player_value=17,
+        dealer_upcard=DealerUpcard.ACE,
+    )
+
+
+def test_normalized_main_decision_prioritizes_pairs_over_totals() -> None:
+    rules = GameRules.from_training_profile(load_training_profile())
+    hand = HandEvaluator().evaluate(
+        Hand((_card(Rank.QUEEN, Suit.SPADES), _card(Rank.KING, Suit.HEARTS)))
+    )
+
+    state = rules.normalize_main_decision(
+        hand,
+        dealer_upcard=_card(Rank.FIVE, Suit.CLUBS),
+    )
+
+    assert state == NormalizedDecisionState(
+        hand_category=HandCategory.PAIR,
+        player_value=10,
+        dealer_upcard=DealerUpcard.FIVE,
+    )
+
+
+def test_terminal_hand_has_no_normalized_main_decision() -> None:
+    rules = GameRules.from_training_profile(load_training_profile())
+    natural = HandEvaluator().evaluate(
+        Hand((_card(Rank.ACE, Suit.SPADES), _card(Rank.KING, Suit.HEARTS)))
+    )
+
+    try:
+        rules.normalize_main_decision(
+            natural,
+            dealer_upcard=_card(Rank.FIVE, Suit.CLUBS),
+        )
+    except ValueError as error:
+        assert str(error) == "terminal hand has no main action decision"
+    else:
+        raise AssertionError("expected terminal hands to be excluded from main decisions")
 
 
 def _card(rank: Rank, suit: Suit) -> Card:

@@ -10,17 +10,25 @@ from blackjack_trainer.decision.hand import (
 )
 from blackjack_trainer.decision.rules import GameRules
 from blackjack_trainer.decision.shoe import InitialDeal, RoundShoe, Shoe
+from blackjack_trainer.decision.state import (
+    DealerUpcard,
+    HandCategory,
+    NormalizedDecisionState,
+)
 
 __all__ = [
     "Card",
     "Action",
+    "DealerUpcard",
     "GameRules",
     "Hand",
+    "HandCategory",
     "HandCompletion",
     "HandEvaluation",
     "HandEvaluator",
     "InitialDeal",
     "LegalActions",
+    "NormalizedDecisionState",
     "Rank",
     "RoundShoe",
     "Shoe",
