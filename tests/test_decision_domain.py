@@ -9,6 +9,7 @@ from blackjack_trainer.decision import (
     HandEvaluator,
     LegalActions,
     Rank,
+    RoundShoe,
     Shoe,
     Suit,
 )
@@ -42,6 +43,64 @@ def test_drawing_from_shoe_removes_one_physical_card() -> None:
 
     assert shoe.remaining_count == 311
     assert after[drawn] == before[drawn] - 1
+
+
+def test_round_shoe_burns_one_card_before_initial_deal() -> None:
+    round_shoe = RoundShoe.standard(deck_count=6, shuffle=False)
+
+    deal = round_shoe.begin_round()
+    round_cards = {
+        deal.burn_card,
+        *deal.player_cards,
+        deal.dealer_upcard,
+        deal.dealer_hole_card,
+    }
+
+    assert len(round_cards) == 5
+    assert round_shoe.remaining_count == 307
+    assert round_cards.isdisjoint(round_shoe.remaining_cards)
+
+
+def test_round_shoe_reset_returns_burned_and_dealt_cards_before_next_round() -> None:
+    round_shoe = RoundShoe.standard(deck_count=6, shuffle=False)
+    deal = round_shoe.begin_round()
+    first_round_cards = {
+        deal.burn_card,
+        *deal.player_cards,
+        deal.dealer_upcard,
+        deal.dealer_hole_card,
+    }
+
+    round_shoe.reset_round()
+
+    assert round_shoe.remaining_count == 312
+    assert first_round_cards.issubset(round_shoe.remaining_cards)
+
+
+def test_round_shoe_draws_additional_round_cards_without_replacement() -> None:
+    round_shoe = RoundShoe.standard(deck_count=6, shuffle=False)
+    round_shoe.begin_round()
+
+    hit_card = round_shoe.draw_round_card()
+
+    assert round_shoe.remaining_count == 306
+    assert hit_card not in round_shoe.remaining_cards
+
+    round_shoe.reset_round()
+
+    assert hit_card in round_shoe.remaining_cards
+
+
+def test_round_shoe_rejects_overlapping_active_rounds() -> None:
+    round_shoe = RoundShoe.standard(deck_count=6, shuffle=False)
+    round_shoe.begin_round()
+
+    try:
+        round_shoe.begin_round()
+    except RuntimeError as error:
+        assert str(error) == "round already in progress"
+    else:
+        raise AssertionError("expected an active round to block another initial deal")
 
 
 def test_hand_evaluator_handles_multiple_aces_without_busting() -> None:

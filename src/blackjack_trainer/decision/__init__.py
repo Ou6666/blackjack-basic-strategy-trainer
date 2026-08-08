@@ -9,7 +9,7 @@ from blackjack_trainer.decision.hand import (
     HandEvaluator,
 )
 from blackjack_trainer.decision.rules import GameRules
-from blackjack_trainer.decision.shoe import Shoe
+from blackjack_trainer.decision.shoe import InitialDeal, RoundShoe, Shoe
 
 __all__ = [
     "Card",
@@ -19,8 +19,10 @@ __all__ = [
     "HandCompletion",
     "HandEvaluation",
     "HandEvaluator",
+    "InitialDeal",
     "LegalActions",
     "Rank",
+    "RoundShoe",
     "Shoe",
     "Suit",
 ]
