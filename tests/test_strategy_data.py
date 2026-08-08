@@ -1,6 +1,12 @@
 import pytest
 
-from blackjack_trainer.decision import Action, StrategyActionCode, StrategyDatasetError
+from blackjack_trainer.decision import (
+    Action,
+    StrategyActionCode,
+    StrategyDatasetError,
+    load_strategy_dataset_manifest,
+)
+from blackjack_trainer.profile import load_training_profile
 
 
 @pytest.mark.parametrize(
@@ -49,3 +55,94 @@ def test_conditional_strategy_action_codes_parse_declared_fallbacks(
 def test_unknown_strategy_action_codes_are_rejected(code: str) -> None:
     with pytest.raises(StrategyDatasetError, match=f"unknown strategy action code {code!r}"):
         StrategyActionCode.parse(code)
+
+
+def test_default_strategy_dataset_manifest_matches_locked_training_profile() -> None:
+    profile = load_training_profile()
+    manifest = load_strategy_dataset_manifest()
+
+    manifest.assert_compatible_with(profile)
+
+    assert manifest.identifier == "lisbon-6-deck-csm-standard"
+    assert manifest.version == "0.0.0"
+    assert manifest.status == "PENDING_REVIEW"
+    assert manifest.ruleset_version == "0.1.0"
+    assert set(manifest.action_codes) == {"H", "S", "D", "P", "R", "Dh", "Ds", "Rh", "Rs"}
+    assert manifest.action_codes["Dh"].fallback_action is Action.HIT
+    assert set(manifest.matrices) == {"hard", "soft", "pair", "side_decisions"}
+    assert manifest.matrices["hard"].path == "matrices/hard.csv"
+
+
+def test_manifest_rejects_unknown_declared_action_code(tmp_path) -> None:
+    manifest_path = tmp_path / "manifest.yaml"
+    manifest_path.write_text(
+        """
+strategy_dataset:
+  id: test
+  version: 0.0.0
+  status: PENDING_REVIEW
+  ruleset_version: 0.1.0
+  source_record: test
+action_codes:
+  - H
+  - X
+matrices: {}
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(StrategyDatasetError, match="unknown strategy action code 'X'"):
+        load_strategy_dataset_manifest(manifest_path)
+
+
+def test_manifest_rejects_incompatible_training_profile_binding(tmp_path) -> None:
+    manifest_path = tmp_path / "manifest.yaml"
+    manifest_path.write_text(
+        """
+strategy_dataset:
+  id: wrong-dataset
+  version: 0.0.0
+  status: PENDING_REVIEW
+  ruleset_version: 0.1.0
+  source_record: test
+action_codes:
+  - H
+matrices: {}
+""",
+        encoding="utf-8",
+    )
+    manifest = load_strategy_dataset_manifest(manifest_path)
+
+    with pytest.raises(
+        StrategyDatasetError,
+        match="strategy dataset id wrong-dataset does not match profile binding",
+    ):
+        manifest.assert_compatible_with(load_training_profile())
+
+
+def test_manifest_rejects_matrix_csv_header_mismatch(tmp_path) -> None:
+    manifest_path = tmp_path / "manifest.yaml"
+    (tmp_path / "hard.csv").write_text("player_value,3\n", encoding="utf-8")
+    manifest_path.write_text(
+        """
+strategy_dataset:
+  id: test
+  version: 0.0.0
+  status: PENDING_REVIEW
+  ruleset_version: 0.1.0
+  source_record: test
+action_codes:
+  - H
+matrices:
+  hard:
+    path: hard.csv
+    required_columns: [player_value, "2"]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        StrategyDatasetError,
+        match="matrix hard CSV header does not match required_columns",
+    ):
+        load_strategy_dataset_manifest(manifest_path)

@@ -1,0 +1,31 @@
+strategy_dataset:
+  id: lisbon-6-deck-csm-standard
+  version: 0.0.0
+  status: PENDING_REVIEW
+  ruleset_version: 0.1.0
+  source_record: docs/specs/v1-basic-strategy-trainer.md
+
+action_codes:
+  - H
+  - S
+  - D
+  - P
+  - R
+  - Dh
+  - Ds
+  - Rh
+  - Rs
+
+matrices:
+  hard:
+    path: matrices/hard.csv
+    required_columns: [player_value, "2", "3", "4", "5", "6", "7", "8", "9", "10", A]
+  soft:
+    path: matrices/soft.csv
+    required_columns: [player_value, "2", "3", "4", "5", "6", "7", "8", "9", "10", A]
+  pair:
+    path: matrices/pair.csv
+    required_columns: [player_value, "2", "3", "4", "5", "6", "7", "8", "9", "10", A]
+  side_decisions:
+    path: matrices/side_decisions.csv
+    required_columns: [side_decision, player_context, dealer_upcard, action_code, explanation_key]
