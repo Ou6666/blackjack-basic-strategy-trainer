@@ -138,10 +138,17 @@ class StrategyDataset:
 def load_strategy_dataset(path: Path | None = None) -> StrategyDataset:
     manifest = load_strategy_dataset_manifest(path)
     cells: list[StrategyCell] = []
+    seen_states: set[NormalizedDecisionState] = set()
     for matrix_name, matrix in manifest.matrices.items():
         if matrix_name not in _MAIN_MATRIX_CATEGORIES:
             continue
-        cells.extend(_load_main_matrix_cells(manifest, matrix_name, matrix))
+        for cell in _load_main_matrix_cells(manifest, matrix_name, matrix):
+            if cell.state in seen_states:
+                raise StrategyDatasetError(
+                    f"duplicate strategy cell {_format_state(cell.state)}"
+                )
+            seen_states.add(cell.state)
+            cells.append(cell)
     return StrategyDataset(manifest=manifest, cells=tuple(cells))
 
 
@@ -265,6 +272,13 @@ def _dealer_upcard_from_column(column: str) -> DealerUpcard:
         return _DEALER_UPCARD_COLUMNS[column]
     except KeyError as error:
         raise StrategyDatasetError(f"unknown dealer upcard column {column!r}") from error
+
+
+def _format_state(state: NormalizedDecisionState) -> str:
+    return (
+        f"{state.hand_category.value} {state.player_value} "
+        f"vs {state.dealer_upcard.value}"
+    )
 
 
 _MAIN_MATRIX_CATEGORIES = {

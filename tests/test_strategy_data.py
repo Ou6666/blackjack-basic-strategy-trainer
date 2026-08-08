@@ -4,9 +4,11 @@ from blackjack_trainer.decision import (
     Action,
     DealerUpcard,
     HandCategory,
+    LegalActions,
     NormalizedDecisionState,
     StrategyActionCode,
     StrategyDatasetError,
+    StrategyEngine,
     load_strategy_dataset,
     load_strategy_dataset_manifest,
 )
@@ -157,6 +159,130 @@ matrices:
         load_strategy_dataset(manifest_path)
 
 
+def test_strategy_dataset_rejects_duplicate_strategy_cells(tmp_path) -> None:
+    manifest_path = tmp_path / "manifest.yaml"
+    (tmp_path / "hard.csv").write_text(
+        "player_value,2\n16,S\n16,H\n",
+        encoding="utf-8",
+    )
+    manifest_path.write_text(
+        """
+strategy_dataset:
+  id: test
+  version: 0.0.0
+  status: PENDING_REVIEW
+  ruleset_version: 0.1.0
+  source_record: test
+action_codes:
+  - H
+  - S
+matrices:
+  hard:
+    path: hard.csv
+    required_columns: [player_value, "2"]
+""",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(
+        StrategyDatasetError,
+        match="duplicate strategy cell hard 16 vs 2",
+    ):
+        load_strategy_dataset(manifest_path)
+
+
+def test_strategy_engine_returns_preferred_action_when_it_is_legal(tmp_path) -> None:
+    dataset = _load_single_hard_cell_dataset(tmp_path, "16,S")
+    engine = StrategyEngine(dataset)
+
+    decision = engine.lookup(
+        NormalizedDecisionState(
+            hand_category=HandCategory.HARD,
+            player_value=16,
+            dealer_upcard=DealerUpcard.TWO,
+        ),
+        legal_actions=LegalActions(main=frozenset({Action.HIT, Action.STAND})),
+    )
+
+    assert decision.selected_action is Action.STAND
+    assert decision.action_code.preferred_action is Action.STAND
+    assert not decision.used_fallback
+
+
+def test_strategy_engine_uses_declared_fallback_when_preferred_action_is_illegal(
+    tmp_path,
+) -> None:
+    dataset = _load_single_hard_cell_dataset(tmp_path, "16,Dh")
+    engine = StrategyEngine(dataset)
+
+    decision = engine.lookup(
+        NormalizedDecisionState(
+            hand_category=HandCategory.HARD,
+            player_value=16,
+            dealer_upcard=DealerUpcard.TWO,
+        ),
+        legal_actions=LegalActions(main=frozenset({Action.HIT, Action.STAND})),
+    )
+
+    assert decision.selected_action is Action.HIT
+    assert decision.action_code.preferred_action is Action.DOUBLE
+    assert decision.action_code.fallback_action is Action.HIT
+    assert decision.used_fallback
+
+
+def test_strategy_engine_rejects_missing_strategy_cells() -> None:
+    engine = StrategyEngine(load_strategy_dataset())
+
+    with pytest.raises(
+        StrategyDatasetError,
+        match="strategy cell hard 16 vs 10 is missing",
+    ):
+        engine.lookup(
+            NormalizedDecisionState(
+                hand_category=HandCategory.HARD,
+                player_value=16,
+                dealer_upcard=DealerUpcard.TEN,
+            ),
+            legal_actions=LegalActions(main=frozenset({Action.HIT, Action.STAND})),
+        )
+
+
+def test_strategy_engine_rejects_illegal_preferred_action_without_fallback(tmp_path) -> None:
+    dataset = _load_single_hard_cell_dataset(tmp_path, "16,D")
+    engine = StrategyEngine(dataset)
+
+    with pytest.raises(
+        StrategyDatasetError,
+        match="strategy cell hard 16 vs 2 prefers D but it is not legal and has no fallback",
+    ):
+        engine.lookup(
+            NormalizedDecisionState(
+                hand_category=HandCategory.HARD,
+                player_value=16,
+                dealer_upcard=DealerUpcard.TWO,
+            ),
+            legal_actions=LegalActions(main=frozenset({Action.HIT, Action.STAND})),
+        )
+
+
+def test_strategy_engine_rejects_illegal_declared_fallback(tmp_path) -> None:
+    dataset = _load_single_hard_cell_dataset(tmp_path, "16,Dh")
+    engine = StrategyEngine(dataset)
+
+    with pytest.raises(
+        StrategyDatasetError,
+        match="strategy cell hard 16 vs 2 fallback H is not legal",
+    ):
+        engine.lookup(
+            NormalizedDecisionState(
+                hand_category=HandCategory.HARD,
+                player_value=16,
+                dealer_upcard=DealerUpcard.TWO,
+            ),
+            legal_actions=LegalActions(main=frozenset({Action.STAND})),
+        )
+
+
 def test_manifest_rejects_unknown_declared_action_code(tmp_path) -> None:
     manifest_path = tmp_path / "manifest.yaml"
     manifest_path.write_text(
@@ -230,3 +356,32 @@ matrices:
         match="matrix hard CSV header does not match required_columns",
     ):
         load_strategy_dataset_manifest(manifest_path)
+
+
+def _load_single_hard_cell_dataset(tmp_path, row: str):
+    manifest_path = tmp_path / "manifest.yaml"
+    (tmp_path / "hard.csv").write_text(
+        f"player_value,2\n{row}\n",
+        encoding="utf-8",
+    )
+    manifest_path.write_text(
+        """
+strategy_dataset:
+  id: test
+  version: 0.0.0
+  status: PENDING_REVIEW
+  ruleset_version: 0.1.0
+  source_record: test
+action_codes:
+  - H
+  - S
+  - D
+  - Dh
+matrices:
+  hard:
+    path: hard.csv
+    required_columns: [player_value, "2"]
+""",
+        encoding="utf-8",
+    )
+    return load_strategy_dataset(manifest_path)

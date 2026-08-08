@@ -25,6 +25,7 @@ from blackjack_trainer.decision.strategy_data import (
     load_strategy_dataset,
     load_strategy_dataset_manifest,
 )
+from blackjack_trainer.decision.strategy_engine import StrategyDecision, StrategyEngine
 
 __all__ = [
     "Card",
@@ -44,9 +45,11 @@ __all__ = [
     "Shoe",
     "StrategyActionCode",
     "StrategyCell",
+    "StrategyDecision",
     "StrategyDataset",
     "StrategyDatasetError",
     "StrategyDatasetManifest",
+    "StrategyEngine",
     "StrategyMatrixManifest",
     "Suit",
     "load_strategy_dataset",
